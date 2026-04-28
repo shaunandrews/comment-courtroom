@@ -1,0 +1,1 @@
+Lets figure out a design system. I want to use something "off the shelf" to move quick. Our system to should cover (at least) color, space, type, motion, and ton. Look at how others build DESIGN.md to understand the concept.
