@@ -4,7 +4,7 @@ export default function App() {
       <div className="app-card">
         <h1>Comment Courtroom</h1>
         <p>
-         Hellow world!
+         Hello world!
         </p>
       </div>
     </main>

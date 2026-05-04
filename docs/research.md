@@ -8,21 +8,21 @@ Background research for the prototype. Synthesizes five parallel investigations 
 
 ### 1. The need is real and well-documented
 
-- **57% of social media users have posted something they regret**, and over 80% have deleted at least one post — about a third of those deletions happen more than a week after the post went up, after the damage is done.[^st]
+- **57% of social media users have posted something they regret**, and one in six regret a post at least once a week — that figure jumps to 20% among 18–34-year-olds.[^st]
 - **Context collapse** (Marwick & boyd) makes the imagined audience an unstable abstraction. Writers either flatten their voice or accidentally misfire because they're posting to "everyone" instead of a specific room.[^marwick]
 - **Self-censorship is the default outcome of pre-publish anxiety.** The "post that wasn't" study found Facebook users abandon drafts the moment a specific viewer comes to mind.[^sleeper] Recent work links this to broader anxiety and social withdrawal in cancel-culture-adjacent contexts.[^cancel]
 - **Internal a8c voice already names this problem emotionally.** Chris O'Sullivan's 2021 *Emotional Journey of Publishing* post frames the gap between "Publish" and audience response as the core anxiety — *"Will anyone read it? Will they like it? Will I get any feedback?"*[^osullivan]
 
 ### 2. There is an existing landscape — but Comment Courtroom's wedge is dialogue, not verdicts
 
-- **Adjacent commercial tools** like Synthetic Users[^synthusers], Ask Rally[^askrally], Vect Resonance Engine[^vect], and Post Reaction[^postreaction] all simulate audience response to drafts. Most return long-form interview text or sentiment scores; none produce a believable nested comment thread.
+- **Adjacent commercial tools** like Synthetic Users[^synthusers], Ask Rally[^askrally], and Vect Resonance Engine[^vect] all simulate audience response to drafts. Most return long-form interview text or sentiment scores; none produce a believable nested comment thread.
 - **Open-source frameworks** like AutoGen[^autogen], CrewAI[^crewai], AI Town[^aitown], and Stanford's Generative Agents[^smallville] provide off-the-shelf primitives for multi-agent debate. AutoGen's GroupChat in particular maps cleanly onto reply-to-reply threading.
 - **Persona datasets at scale** (PersonaHub[^personahub]) make it cheap to sample diverse voices instead of hand-rolling everything.
 - **Academic backing** for the premise: Argyle et al.'s *"silicon samples"* paper showed LLMs conditioned on demographics reproduce real survey distributions[^argyle], with caveats about bias flattening from Ziems et al.[^ziems]
 
 ### 3. The Automattic surface is crowded but distinct
 
-- **Jetpack already injects AI into pre-publish checks** (FORNO-308[^forno308] migrates `wpcom/post-feedback` to the orchestrator; JETPACK-599[^jetpack599] is a feature request to *turn it off* — a signal users find heavy AI gates intrusive).
+- **Jetpack already injects AI into pre-publish checks** (FORNO-308[^forno308] migrates `wpcom/post-feedback` to the orchestrator; JPAI-29[^jpai29] is an open customer feature request to *turn the AI Assistant off entirely* — a signal users find heavy AI gates intrusive).
 - **Ali Uğurlu's "AI Content Coach" proposal**[^aicoach] (Dec 2025) covers improvement suggestions in-Editor: Fix / Review / Ask @ai. It is focused on *making the post better*, not *simulating who will read it*.
 - **Parse.ly / VIP audience prediction**[^parsely] does quantitative engagement forecasting — which topics will perform — not qualitative reaction simulation.
 - **Cheri Lucas Rowlands' P2 checklist**[^cheri] manually recommends "share a preview with a colleague for another pair of eyes" — exactly the workflow we'd be automating.
@@ -37,9 +37,9 @@ For LLM persona believability, prompt-engineering literature[^stunspot][^learnpr
 
 ### 5. The integration path is short
 
-Automattic has a single official AI gateway: the **AI API Proxy** at `https://public-api.wordpress.com/wpcom/v2/ai-api-proxy/v1/`.[^aiproxy] It fronts OpenAI, Anthropic, Google, and a8c-hosted internal models with an OpenAI-compatible API.
+Automattic has a single official AI gateway — the **AI API Proxy**[^aiproxy] — but the field guide is explicit that it is "intended for production features and internal tools — *not for ad-hoc personal use*." Using it properly means filing an #ai-ops request, describing usage patterns, and getting a project-specific token allowlisted. That's the right path for a shipped feature, not a one-person prototype.
 
-**Recommended path for this prototype:** Use the AI API Proxy with the Ray Serve internal-models key[^raykey], proxied through a Vite dev-server middleware so the token never reaches the browser. The `gpt-oss-120b` / `qwen3-next-80b-a3b` / `llama3-70b` internal models are usable today with no allowlisting. Production would require asking #ai-ops to register a project token and allowlist external models (Claude / GPT-4o).
+**Recommended path for this prototype:** Use a personal/company **OpenAI or Anthropic API key** directly. The field guide's "OpenAI and ChatGPT" post[^openaifg] explicitly recommends the company OpenAI org for "building tools, scripts, or automations" — free to join, billed to a8c, no #ai-ops approval needed. Other internal prototypes (e.g. Sparkbook's UX-review tool) follow this pattern at ~$0.05–0.20 per call. Keep the token server-side via a Vite dev-server middleware so it never reaches the browser. If Comment Courtroom graduates from sketch to real internal tool, swap the base URL to the AI API Proxy with a project token — it's OpenAI-compatible, so the migration is essentially one line.
 
 ---
 
@@ -59,7 +59,7 @@ Automattic has a single official AI gateway: the **AI API Proxy** at `https://pu
 
 7. **Keep persona memory across the thread.** AutoGen / Stanford work shows one-shot prompts collapse fast. Each juror's reply should condition on their own prior comment so they stay in character.
 
-8. **Use the a8c AI Proxy via a Vite middleware.** Token stays server-side; React calls a local `/api/ai/*` route; OpenAI-compatible JSON works as-is. Internal models for dev, project token + Claude for production.
+8. **Use a personal OpenAI/Anthropic key via a Vite middleware.** Token stays server-side; React calls a local `/api/ai/*` route. The AI API Proxy isn't meant for ad-hoc prototypes — defer to it only if/when this becomes a real internal tool, at which point the swap is one line.
 
 ---
 
@@ -68,7 +68,6 @@ Automattic has a single official AI gateway: the **AI API Proxy** at `https://pu
 - **Is Ali's AI Content Coach proposal moving forward, and is "simulated readers" in or out of its scope?** If it's in, we should align; if out, this is a clean adjacent surface.
 - **Could Comment Courtroom be prototyped against the existing `wpcom/post-feedback` orchestrator** (FORNO-308) to inherit infra, or is standalone simpler for v1?
 - **Does Parse.ly expose audience-segment signal** that could ground the jurors in a publisher's *actual* readers rather than generic archetypes? (Big follow-up if yes.)
-- **Will the Ray Serve key alone cover Claude/GPT-4o**, or do we need a project token from #ai-ops before we can use external models?
 - **Length budget per run:** post-length-scaled (3–5 top-level, 2 deep) is the spec — but how do we keep total tokens reasonable as posts grow? Cap per-juror length, or cap total?
 - **Failure mode for sensitive posts:** what does the courtroom do if the draft is about something painful (grief, conflict, illness)? "Hostile" archetypes could harm rather than help. Do we soften the cast based on detected tone?
 - **Believability stress-test:** how do we evaluate whether a generated thread feels like a *real* comment section? (Side-by-side with anonymized real threads? Internal review?)
@@ -85,16 +84,15 @@ Automattic has a single official AI gateway: the **AI API Proxy** at `https://pu
 [^synthusers]: Synthetic Users. https://www.syntheticusers.com
 [^askrally]: Ask Rally. https://askrally.com/
 [^vect]: Vect Resonance Engine. https://blog.vect.pro/resonance-engine-guide
-[^postreaction]: Post Reaction. https://postreaction.app/
 [^autogen]: Microsoft AutoGen. https://github.com/microsoft/autogen
-[^crewai]: CrewAI. https://github.com/joaomdmoura/crewAI
+[^crewai]: CrewAI. https://github.com/crewAIInc/crewAI
 [^aitown]: AI Town (a16z). https://github.com/a16z-infra/ai-town
 [^smallville]: Park et al., *Generative Agents: Interactive Simulacra of Human Behavior* (2023). https://arxiv.org/abs/2304.03442
 [^personahub]: PersonaHub. https://github.com/tencent-ailab/persona-hub
 [^argyle]: Argyle et al., *Out of One, Many: Using Language Models to Simulate Human Samples* (2023). https://arxiv.org/abs/2209.06899
 [^ziems]: Ziems et al., *Can Large Language Models Transform Computational Social Science?* (2024). https://arxiv.org/abs/2305.03514
 [^forno308]: FORNO-308 — Migrate AI Feedback (wpcom/post-feedback) to orchestrator. https://linear.app/a8c/issue/FORNO-308/migrate-ai-feedback-wpcompost-feedback-to-orchestrator
-[^jetpack599]: JETPACK-599 — Ability to turn off AI Assistant in pre-publish checks. https://linear.app/a8c/issue/JETPACK-599/feature-request-ability-to-turn-off-ai-assistant-in-pre-publish-checks
+[^jpai29]: JPAI-29 — Feature Request: AI Assistant: Give users the option to disable the feature. https://linear.app/a8c/issue/JPAI-29/feature-request-ai-assistant-give-users-the-option-to-disable-the
 [^aicoach]: Ali Uğurlu, *Site Aware Content AI — Initiative Proposals* (Automattic AI P2, Dec 2025). https://aip2.wordpress.com/2025/12/25/site-aware-content-ai-initiative-proposals/
 [^parsely]: Josh Fosburg, *AI Content Intelligence and Arc XP positioning* (VIP Media GTM P2, Jun 2025). https://vipmediagtmp2.wordpress.com/2025/06/04/ai-content-intelligence-and-arc-xp-positioning/
 [^cheri]: Cheri Lucas Rowlands, *10 Ways to Improve the P2 Post You're About to Publish* (Writeomattic, 2023). https://writeomattic.wordpress.com/2023/11/07/10-ways-to-improve-the-p2-post-youre-about-to-publish/
@@ -105,7 +103,7 @@ Automattic has a single official AI gateway: the **AI API Proxy** at `https://pu
 [^learnprompting]: Learn Prompting — *Role Prompting.* https://learnprompting.org/docs/advanced/zero_shot/role_prompting
 [^designingchar]: *Designing Character in AI: Lessons from Building a Persona-Driven LLM System.* https://medium.com/@mervebdurna/designing-character-in-ai-lessons-learned-from-building-a-persona-driven-llm-system-47e595b79c43
 [^aiproxy]: Automattic AI API Proxy — Field Guide. https://fieldguide.automattic.com/ai-api-proxy-endpoint/
-[^raykey]: Ray Serve service key — Secret Store. https://mc.a8c.com/secret-store/?secret_id=11315
+[^openaifg]: OpenAI and ChatGPT — Field Guide. https://fieldguide.automattic.com/openai/
 
 ---
 
